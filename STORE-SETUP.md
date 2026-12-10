@@ -6,6 +6,10 @@ Stripe handles the card, Apple Pay/Google Pay, the shipping address and the rece
 
 GitHub Pages can only host plain pages, so that one file has to run on **Vercel** (free).
 
+## Current setup
+Checkout server: https://plume-store.vercel.app (Vercel project "plume-store"). The GitHub Pages site points at it via STORE_BACKEND in index.html.
+Pushing to GitHub redeploys Vercel automatically.
+
 ## 1. Stripe (about 10 minutes)
 1. Make an account at https://dashboard.stripe.com/register.
 2. Leave **Test mode** on for now. Go to **Developers → API keys** and copy the **Secret key** (`sk_test_...`).

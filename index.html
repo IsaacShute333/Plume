@@ -891,7 +891,7 @@
   // Checkout runs through api/create-checkout-session.js (see STORE-SETUP.md).
   // If the site is hosted on Vercel, leave STORE_BACKEND empty.
   // If the site stays on GitHub Pages, put your Vercel address here, e.g. 'https://plume-store.vercel.app'
-  const STORE_BACKEND = '';
+  const STORE_BACKEND = 'https://plume-store.vercel.app';
   const CHECKOUT_API = STORE_BACKEND.replace(/\/$/, '') + '/api/create-checkout-session';
 
   const CART_KEY = 'plume_cart';
