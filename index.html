@@ -1241,9 +1241,9 @@
         const full = document.createElement('img');
         full.src = source;
         full.alt = product.name + ', ' + label.toLowerCase();
-        full.classList.toggle('detail-back', label === 'Back detail');
+        full.classList.toggle('detail-back', label === 'Back detail' && product.backDetail === product.backImg);   // only zoom when the detail reuses the full photo
         full.classList.toggle('detail-front', label === 'Front detail' && product.frontDetail === product.frontImg);
-        full.style.transformOrigin = label === 'Front detail' && product.frontDetail === product.frontImg ? '64% 34%' : label === 'Back detail' ? '50% 42%' : '50% 50%';
+        full.style.transformOrigin = label === 'Front detail' && product.frontDetail === product.frontImg ? '64% 34%' : label === 'Back detail' && product.backDetail === product.backImg ? '50% 42%' : '50% 50%';
         mArtFront.append(full);
         gallery.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
       });
