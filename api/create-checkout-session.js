@@ -10,10 +10,32 @@ const { send, stripe, start } = require('../lib/shared.js');
 // Prices live HERE, on the server, so nobody can change them in their browser.
 // Keep these in sync with the prices shown in index.html.
 const CATALOG = {
-  gentoo:     { name: 'Classic Fit Plume Penguin Coffee T-Shirt', price: 3400 },
-  emperor:    { name: 'Baller Fit Plume Penguin Poker T-Shirt',   price: 3600 },
-  rockhopper: { name: 'Classic Fit Plume Penguin Kraken Tee',     price: 3400 },
+  gentoo:     { name: 'Plume Penguin Coffee Crewneck', price: 5500 },
+  emperor:    { name: 'Plume Penguin Poker Crewneck',  price: 5500 },
+  rockhopper: { name: 'Plume Penguin Kraken Crewneck', price: 5500 },
 };
+// The code from the Instagram reel's cover. Anyone can type it at checkout: 10% off their first order
+// (same PLUME10 coupon as the email signup). It's created in Stripe automatically the first time it's needed.
+const PUBLIC_CODE = 'PLUME';
+const COUPON_ID = 'PLUME10';
+let publicCodeReady = false;
+async function ensurePublicCode() {
+  if (publicCodeReady) return;
+  try {
+    const found = await stripe('GET', 'promotion_codes', { code: PUBLIC_CODE, limit: '1' });
+    if (found.ok && found.data.data && found.data.data.length) { publicCodeReady = true; return; }
+    const coupon = await stripe('GET', `coupons/${COUPON_ID}`);
+    if (!coupon.ok) {
+      await stripe('POST', 'coupons', { id: COUPON_ID, percent_off: '10', duration: 'once', name: '10% off your first order' });
+    }
+    const made = await stripe('POST', 'promotion_codes', {
+      coupon: COUPON_ID, code: PUBLIC_CODE, 'restrictions[first_time_transaction]': 'true', 'metadata[source]': 'instagram reel cover',
+    });
+    publicCodeReady = made.ok || (made.data.error && /already exists/i.test(made.data.error.message || ''));
+  } catch (err) {
+    console.error('Could not set up the PLUME code:', err && err.message);   // checkout still works without it
+  }
+}
 const SIZES = ['S', 'M', 'L', 'XL'];
 const MAX_QTY = 20;
 const UNAVAILABLE = 'Checkout is temporarily unavailable. Please try again.';
@@ -64,6 +86,7 @@ module.exports = async function handler(req, res) {
   form.append('shipping_options[0][shipping_rate_data][fixed_amount][currency]', 'usd');
 
   try {
+    await ensurePublicCode();
     // If the shopper has a signup code saved, apply it for them. Otherwise let them type one at checkout.
     let applied = false;
     const promo = String(body.promo || '').trim().toUpperCase();
