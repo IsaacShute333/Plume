@@ -14,26 +14,32 @@ const CATALOG = {
   emperor:    { name: 'Plume Penguin Poker Crewneck',  price: 5500 },
   rockhopper: { name: 'Plume Penguin Kraken Crewneck', price: 5500 },
 };
-// The code from the Instagram reel's cover. Anyone can type it at checkout: 10% off their first order
-// (same PLUME10 coupon as the email signup). It's created in Stripe automatically the first time it's needed.
+// The code from the Instagram reel's cover. Anyone can type it at checkout for 10% off.
+// It has its own coupon (not the email-signup one), so limits on that one can't break it.
+// It's created in Stripe automatically the first time it's needed. If that fails, checkout still works,
+// and it only tries again after 10 minutes so a problem never slows every checkout down.
 const PUBLIC_CODE = 'PLUME';
-const COUPON_ID = 'PLUME10';
-let publicCodeReady = false;
+const PUBLIC_COUPON = 'PLUME_REEL10';
+let publicCodeReady = false, publicCodeRetryAt = 0;
 async function ensurePublicCode() {
-  if (publicCodeReady) return;
+  if (publicCodeReady || Date.now() < publicCodeRetryAt) return;
+  publicCodeRetryAt = Date.now() + 10 * 60 * 1000;
   try {
-    const found = await stripe('GET', 'promotion_codes', { code: PUBLIC_CODE, limit: '1' });
-    if (found.ok && found.data.data && found.data.data.length) { publicCodeReady = true; return; }
-    const coupon = await stripe('GET', `coupons/${COUPON_ID}`);
-    if (!coupon.ok) {
-      await stripe('POST', 'coupons', { id: COUPON_ID, percent_off: '10', duration: 'once', name: '10% off your first order' });
+    const active = await stripe('GET', 'promotion_codes', { code: PUBLIC_CODE, active: 'true', limit: '1' });
+    if (active.ok && active.data.data && active.data.data.length) { publicCodeReady = true; return; }
+    const any = await stripe('GET', 'promotion_codes', { code: PUBLIC_CODE, limit: '1' });
+    if (any.ok && any.data.data && any.data.data.length) {
+      console.error(`The ${PUBLIC_CODE} code exists in Stripe but is turned off or expired. Turn it back on in Stripe > Product catalog > Coupons.`);
+      return;
     }
-    const made = await stripe('POST', 'promotion_codes', {
-      coupon: COUPON_ID, code: PUBLIC_CODE, 'restrictions[first_time_transaction]': 'true', 'metadata[source]': 'instagram reel cover',
-    });
-    publicCodeReady = made.ok || (made.data.error && /already exists/i.test(made.data.error.message || ''));
+    let coupon = await stripe('GET', `coupons/${PUBLIC_COUPON}`);
+    if (!coupon.ok) coupon = await stripe('POST', 'coupons', { id: PUBLIC_COUPON, percent_off: '10', duration: 'once', name: '10% off (Instagram code PLUME)' });
+    if (!coupon.ok || !coupon.data.valid) { console.error('Could not set up the PLUME coupon:', coupon.data.error && coupon.data.error.message); return; }
+    const made = await stripe('POST', 'promotion_codes', { coupon: PUBLIC_COUPON, code: PUBLIC_CODE, 'metadata[source]': 'instagram reel cover' });
+    if (made.ok) publicCodeReady = true;
+    else console.error('Could not create the PLUME code:', made.data.error && made.data.error.message);
   } catch (err) {
-    console.error('Could not set up the PLUME code:', err && err.message);   // checkout still works without it
+    console.error('Could not set up the PLUME code:', err && err.message);
   }
 }
 const SIZES = ['S', 'M', 'L', 'XL'];

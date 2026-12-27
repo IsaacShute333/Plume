@@ -966,12 +966,13 @@
   const PROMO_KEY = 'plume_promo';
   let cart = [];
   const CART_PRICES = { gentoo: 5500, emperor: 5500, rockhopper: 5500 };
+  const CART_NAMES = { gentoo: 'Plume Penguin Coffee Crewneck', emperor: 'Plume Penguin Poker Crewneck', rockhopper: 'Plume Penguin Kraken Crewneck' };
   try {
     cart = JSON.parse(localStorage.getItem(CART_KEY)) || [];
     if (!Array.isArray(cart)) cart = [];
-    // Drop anything that isn't a current product, and refresh prices.
+    // Drop anything that isn't a current product, and refresh names and prices.
     cart = cart.filter(i => i && CART_PRICES[i.id] && ['S','M','L','XL'].includes(i.size) && i.qty > 0)
-               .map(i => ({ ...i, price: CART_PRICES[i.id], qty: Math.min(parseInt(i.qty, 10) || 1, 20) }));
+               .map(i => ({ ...i, name: CART_NAMES[i.id], price: CART_PRICES[i.id], qty: Math.min(parseInt(i.qty, 10) || 1, 20) }));
   } catch (e) {
     cart = [];
   }
